@@ -23,7 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 
 /**
- * Lógica de negocio de las prácticas para el perfil estudiante: registrar, listar las propias
+ * Lógica de negocio de las prácticas: registrar (estudiante, o profesor a nombre de un estudiante), listar las propias
  * y consultar una por id. Los permisos se validan con PermisoService y los errores se
  * informan con las excepciones del paquete exception.
  */
@@ -44,11 +44,11 @@ public class PracticaService {
 
     }
 
-   /**
-    * Registra una práctica en estado PENDIENTE. Valida empresa, fechas y que no se cruce
-    * con otra práctica activa del estudiante. Si falla alguna regla no se guarda nada
-    * (rollback automático por @Transactional).
-    */
+    /**
+     * Registra una práctica en estado PENDIENTE. Valida empresa, fechas y que no se cruce
+     * con otra práctica activa del estudiante. Si falla alguna regla no se guarda nada
+     * (rollback automático por @Transactional).
+     */
     @Transactional
     public PracticaResponse crear(Long personaId, PracticaRequest request) {
         Persona solicitante = permisoService.obtenerPersona(personaId);

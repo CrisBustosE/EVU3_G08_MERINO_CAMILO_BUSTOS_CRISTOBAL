@@ -10,6 +10,10 @@ import cl.ipss.gestionpracticas.model.Persona;
 import cl.ipss.gestionpracticas.model.Profesor;
 import cl.ipss.gestionpracticas.repository.PersonaRepository;
 
+/**
+ * Valida quién hace la petición y con qué perfil. Es el único lugar donde se decide si una
+ * persona es estudiante o profesor, y lo usan los services de ambos perfiles.
+ */
 @Service
 public class PermisoService {
     private final PersonaRepository personaRepository;
@@ -18,7 +22,7 @@ public class PermisoService {
         this.personaRepository = personaRepository;
     }
 
-    /* Busca a la persona indicada en el header X-Persona-Id. */
+    /** Busca a la persona indicada en el header X-Persona-Id (400 si falta, 404 si no existe). */
     public Persona obtenerPersona(Long personaId) {
 
         if (personaId == null) {
@@ -28,16 +32,16 @@ public class PermisoService {
                 .orElseThrow(() -> new RecursoNoEncontradoException("No existe una persona con Id: " + personaId));
     }
 
-    /* Exige que la persona sea estudiante, sino lanza un 403. */
+    /** Exige que la persona sea estudiante; si no, lanza 403. */
     public Estudiante exigirEstudiante(Long personaId) {
-        // Gracias a JOINED (@PrimaryKeyJoinColumn) podemos hacer uso de instanceof ya que Hibernate une las tablas y devuelve el objeto de la subclase real. 
+        // Con herencia JOINED, findById devuelve la subclase real (Estudiante o Profesor), por eso funciona instanceof.
         if (obtenerPersona(personaId) instanceof Estudiante estudiante) {
             return estudiante;
         }
         throw new AccesoDenegadoException("Esta acción es exclusiva del perfil estudiante.");
     }
 
-    /* Exige que la persona sea un profesor, sino lanza un 403. */
+    /** Exige que la persona sea profesor; si no, lanza 403. */
     public Profesor exigirProfesor(Long personaId) {
         if (obtenerPersona(personaId) instanceof Profesor profesor) {
             return profesor;

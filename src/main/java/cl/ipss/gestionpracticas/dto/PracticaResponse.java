@@ -14,7 +14,6 @@ import cl.ipss.gestionpracticas.model.Practica;
  * Muestra nombres en vez de entidades completas para no exponer datos sensibles
  * (RUT, email) ni relaciones LAZY.
  */
-
 public record PracticaResponse(
         Long id,
         String estudiante,
@@ -27,8 +26,7 @@ public record PracticaResponse(
         String descripcion,
         LocalDateTime creadoEn,
         LocalDateTime modificadoEn) {
-
-
+                
     /**
      * Convierte una Practica (entidad) en su respuesta.
      * Debe llamarse dentro de una transacción del Service, porque lee las
