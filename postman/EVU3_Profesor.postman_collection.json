@@ -1,0 +1,982 @@
+{
+  "info": {
+    "name": "EVU3 Gestión de Prácticas - Perfil Profesor",
+    "description": "Pruebas de los endpoints del perfil profesor (GET /api/practicas, PUT /api/practicas/{id}, DELETE /api/practicas/{id}) y de los errores asociados.\n\nRequisitos: aplicación en http://localhost:8080 con la rama main completa (incluye el POST del perfil estudiante, que P-01 usa para preparar datos) y una base con los datos del DataLoader. Ejecutar en orden con Run collection. Esta colección crea y elimina su propia práctica, así que no modifica las prácticas 1-3 y puede ejecutarse antes o después de la colección del perfil estudiante.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Casos exitosos",
+      "description": "",
+      "item": [
+        {
+          "name": "P-01 Registrar práctica para Benjamín (preparación)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código de estado es 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"La práctica queda PENDIENTE y a nombre de Benjamín\", function () { var j = pm.response.json(); pm.expect(j.estado).to.eql(\"PENDIENTE\"); pm.expect(j.estudiante).to.eql(\"Benjamín Soto\"); });",
+                  "pm.collectionVariables.set(\"practicaProfesorId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Persona-Id",
+                "value": "{{carlaId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/practicas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "practicas"
+              ]
+            },
+            "description": "Prepara una práctica propia para este flujo (así no se modifican las prácticas 1-3 del DataLoader). Usa el POST del perfil estudiante, que también permite al profesor registrar a nombre de un estudiante. Guarda el id en practicaProfesorId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estudianteId\": {{benjaminId}},\n  \"empresaId\": {{empresaElectroId}},\n  \"fechaInicio\": \"2027-08-02\",\n  \"fechaTermino\": \"2027-10-29\",\n  \"horas\": 320,\n  \"descripcion\": \"Práctica registrada por la profesora para las pruebas del perfil profesor\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "P-02 Listar todas las prácticas (Carla)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código de estado es 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Devuelve una lista con las prácticas de todos los estudiantes\", function () { var j = pm.response.json(); pm.expect(j).to.be.an(\"array\"); pm.expect(j.length).to.be.at.least(4); var nombres = j.map(function (p) { return p.estudiante; }); pm.expect(nombres).to.include(\"Ana Rojas\"); pm.expect(nombres).to.include(\"Benjamín Soto\"); });",
+                  "pm.test(\"Incluye la práctica preparada en P-01\", function () { var ids = pm.response.json().map(function (p) { return String(p.id); }); pm.expect(ids).to.include(String(pm.collectionVariables.get(\"practicaProfesorId\"))); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Persona-Id",
+                "value": "{{carlaId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/practicas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "practicas"
+              ]
+            },
+            "description": "Perfil profesor: ve las prácticas de todos los estudiantes."
+          }
+        },
+        {
+          "name": "P-03 Filtrar prácticas por estado PENDIENTE",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código de estado es 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Todas las prácticas devueltas están PENDIENTE\", function () { var j = pm.response.json(); pm.expect(j.length).to.be.at.least(1); j.forEach(function (p) { pm.expect(p.estado).to.eql(\"PENDIENTE\"); }); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Persona-Id",
+                "value": "{{carlaId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/practicas?estado=PENDIENTE",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "practicas"
+              ],
+              "query": [
+                {
+                  "key": "estado",
+                  "value": "PENDIENTE"
+                }
+              ]
+            },
+            "description": "Filtro opcional ?estado= del listado del profesor."
+          }
+        },
+        {
+          "name": "P-04 Actualizar práctica y asignar profesor (Carla)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código de estado es 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Se actualizan estado, horas y descripción\", function () { var j = pm.response.json(); pm.expect(j.estado).to.eql(\"EN_CURSO\"); pm.expect(j.horas).to.eql(320); pm.expect(j.descripcion).to.eql(\"Práctica iniciada, supervisada por Carla Muñoz\"); });",
+                  "pm.test(\"Queda asignada la profesora que hace la petición\", function () { pm.expect(pm.response.json().profesor).to.eql(\"Carla Muñoz\"); });",
+                  "pm.test(\"Auditoría: modificadoEn cambia y creadoEn se mantiene\", function () { var j = pm.response.json(); pm.expect(j.creadoEn).to.not.eql(null); pm.expect(j.modificadoEn).to.not.eql(j.creadoEn); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-Persona-Id",
+                "value": "{{carlaId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/practicas/{{practicaProfesorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "practicas",
+                "{{practicaProfesorId}}"
+              ]
+            },
+            "description": "Actualiza fechas, horas, descripción y estado. El profesor del header queda como supervisor. Evidencia de auditoría: modificadoEn distinto de creadoEn.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fechaInicio\": \"2027-08-02\",\n  \"fechaTermino\": \"2027-10-29\",\n  \"horas\": 320,\n  \"estado\": \"EN_CURSO\",\n  \"descripcion\": \"Práctica iniciada, supervisada por Carla Muñoz\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Errores de acceso (header y perfil)",
+      "description": "",
+      "item": [
+        {
+          "name": "P-05 Listar todas sin header",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código de estado es 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"La respuesta de error incluye mensaje\", function () { pm.expect(pm.response.json()).to.have.property(\"mensaje\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/practicas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "practicas"
+              ]
+            },
+            "description": "Sin X-Persona-Id: 400."
+          }
+        },
+        {
+          "name": "P-06 Listar todas con persona inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código de estado es 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"La respuesta de error incluye mensaje\", function () { pm.expect(pm.response.json()).to.have.property(\"mensaje\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Persona-Id",
+                "value": "99",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/practicas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "practicas"
+              ]
+            },
+            "description": "X-Persona-Id que no existe: 404."
+          }
+        },
+        {
+          "name": "P-07 Listar todas con perfil estudiante (Ana)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código de estado es 403\", function () { pm.response.to.have.status(403); });",
+                  "pm.test(\"La respuesta de error incluye mensaje\", function () { pm.expect(pm.response.json()).to.have.property(\"mensaje\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Persona-Id",
+                "value": "{{anaId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/practicas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "practicas"
+              ]
+            },
+            "description": "Un estudiante no puede ver todas las prácticas: 403."
+          }
+        },
+        {
+          "name": "P-08 Actualizar con perfil estudiante (Ana)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código de estado es 403\", function () { pm.response.to.have.status(403); });",
+                  "pm.test(\"La respuesta de error incluye mensaje\", function () { pm.expect(pm.response.json()).to.have.property(\"mensaje\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-Persona-Id",
+                "value": "{{anaId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/practicas/{{practicaProfesorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "practicas",
+                "{{practicaProfesorId}}"
+              ]
+            },
+            "description": "Un estudiante no puede actualizar prácticas: 403.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fechaInicio\": \"2027-08-02\",\n  \"fechaTermino\": \"2027-10-29\",\n  \"horas\": 320,\n  \"estado\": \"EN_CURSO\",\n  \"descripcion\": \"Práctica iniciada, supervisada por Carla Muñoz\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "P-09 Eliminar con perfil estudiante (Ana)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código de estado es 403\", function () { pm.response.to.have.status(403); });",
+                  "pm.test(\"La respuesta de error incluye mensaje\", function () { pm.expect(pm.response.json()).to.have.property(\"mensaje\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-Persona-Id",
+                "value": "{{anaId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/practicas/{{practicaProfesorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "practicas",
+                "{{practicaProfesorId}}"
+              ]
+            },
+            "description": "Un estudiante no puede eliminar prácticas: 403."
+          }
+        },
+        {
+          "name": "P-10 Actualizar sin header",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código de estado es 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"La respuesta de error incluye mensaje\", function () { pm.expect(pm.response.json()).to.have.property(\"mensaje\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/practicas/{{practicaProfesorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "practicas",
+                "{{practicaProfesorId}}"
+              ]
+            },
+            "description": "Sin X-Persona-Id: 400.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fechaInicio\": \"2027-08-02\",\n  \"fechaTermino\": \"2027-10-29\",\n  \"horas\": 320,\n  \"estado\": \"EN_CURSO\",\n  \"descripcion\": \"Práctica iniciada, supervisada por Carla Muñoz\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Errores de datos y reglas de negocio",
+      "description": "",
+      "item": [
+        {
+          "name": "P-11 Filtrar con estado inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código de estado es 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"La respuesta de error incluye mensaje\", function () { pm.expect(pm.response.json()).to.have.property(\"mensaje\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Persona-Id",
+                "value": "{{carlaId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/practicas?estado=TERMINADA",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "practicas"
+              ],
+              "query": [
+                {
+                  "key": "estado",
+                  "value": "TERMINADA"
+                }
+              ]
+            },
+            "description": "El estado debe ser PENDIENTE, EN_CURSO, FINALIZADA o RECHAZADA: 400."
+          }
+        },
+        {
+          "name": "P-12 Actualizar con término anterior al inicio",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código de estado es 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"La respuesta de error incluye mensaje\", function () { pm.expect(pm.response.json()).to.have.property(\"mensaje\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-Persona-Id",
+                "value": "{{carlaId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/practicas/{{practicaProfesorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "practicas",
+                "{{practicaProfesorId}}"
+              ]
+            },
+            "description": "La fecha de término debe ser posterior a la de inicio: 400.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fechaInicio\": \"2027-10-29\",\n  \"fechaTermino\": \"2027-08-02\",\n  \"horas\": 320,\n  \"estado\": \"EN_CURSO\",\n  \"descripcion\": \"Fechas invertidas\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "P-13 Actualizar con campos inválidos (validación)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código de estado es 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"La respuesta de error incluye mensaje\", function () { pm.expect(pm.response.json()).to.have.property(\"mensaje\"); });",
+                  "pm.test(\"Informa los campos con error\", function () { var d = pm.response.json().detalles; pm.expect(d).to.have.property(\"horas\"); pm.expect(d).to.have.property(\"estado\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-Persona-Id",
+                "value": "{{carlaId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/practicas/{{practicaProfesorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "practicas",
+                "{{practicaProfesorId}}"
+              ]
+            },
+            "description": "horas en 0 y estado vacío: 400 con el detalle por campo.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fechaInicio\": \"2027-08-02\",\n  \"fechaTermino\": \"2027-10-29\",\n  \"horas\": 0,\n  \"estado\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "P-14 Actualizar con fechas que se cruzan (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código de estado es 409\", function () { pm.response.to.have.status(409); });",
+                  "pm.test(\"La respuesta de error incluye mensaje\", function () { pm.expect(pm.response.json()).to.have.property(\"mensaje\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-Persona-Id",
+                "value": "{{carlaId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/practicas/{{practicaProfesorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "practicas",
+                "{{practicaProfesorId}}"
+              ]
+            },
+            "description": "Benjamín ya tiene la práctica 3 PENDIENTE (2027-01-04 a 2027-03-31): 409 y no se guarda ningún cambio.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fechaInicio\": \"2027-02-01\",\n  \"fechaTermino\": \"2027-04-30\",\n  \"horas\": 320,\n  \"estado\": \"EN_CURSO\",\n  \"descripcion\": \"Se cruza con la práctica 3 de Benjamín\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "P-15 Actualizar práctica FINALIZADA (práctica 2)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código de estado es 409\", function () { pm.response.to.have.status(409); });",
+                  "pm.test(\"La respuesta de error incluye mensaje\", function () { pm.expect(pm.response.json()).to.have.property(\"mensaje\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-Persona-Id",
+                "value": "{{carlaId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/practicas/2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "practicas",
+                "2"
+              ]
+            },
+            "description": "Una práctica FINALIZADA o RECHAZADA no se puede modificar: 409.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fechaInicio\": \"2026-03-02\",\n  \"fechaTermino\": \"2026-06-26\",\n  \"horas\": 360,\n  \"estado\": \"EN_CURSO\",\n  \"descripcion\": \"Intento de reabrir\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "P-16 Actualizar práctica inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código de estado es 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"La respuesta de error incluye mensaje\", function () { pm.expect(pm.response.json()).to.have.property(\"mensaje\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-Persona-Id",
+                "value": "{{carlaId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/practicas/9999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "practicas",
+                "9999"
+              ]
+            },
+            "description": "Práctica que no existe: 404.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fechaInicio\": \"2027-08-02\",\n  \"fechaTermino\": \"2027-10-29\",\n  \"horas\": 320,\n  \"estado\": \"EN_CURSO\",\n  \"descripcion\": \"Práctica iniciada, supervisada por Carla Muñoz\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "P-17 Eliminar práctica EN_CURSO",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código de estado es 409\", function () { pm.response.to.have.status(409); });",
+                  "pm.test(\"La respuesta de error incluye mensaje\", function () { pm.expect(pm.response.json()).to.have.property(\"mensaje\"); });",
+                  "pm.test(\"Indica que primero hay que finalizarla\", function () { pm.expect(pm.response.json().mensaje).to.eql(\"Debe finalizar la práctica antes de eliminarla\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-Persona-Id",
+                "value": "{{carlaId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/practicas/{{practicaProfesorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "practicas",
+                "{{practicaProfesorId}}"
+              ]
+            },
+            "description": "La práctica quedó EN_CURSO en P-04: no se puede eliminar sin finalizarla."
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Cierre: finalizar y eliminar",
+      "description": "",
+      "item": [
+        {
+          "name": "P-18 Finalizar la práctica",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código de estado es 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"La práctica queda FINALIZADA\", function () { pm.expect(pm.response.json().estado).to.eql(\"FINALIZADA\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-Persona-Id",
+                "value": "{{carlaId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/practicas/{{practicaProfesorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "practicas",
+                "{{practicaProfesorId}}"
+              ]
+            },
+            "description": "Paso previo a eliminar: EN_CURSO pasa a FINALIZADA.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fechaInicio\": \"2027-08-02\",\n  \"fechaTermino\": \"2027-10-29\",\n  \"horas\": 320,\n  \"estado\": \"FINALIZADA\",\n  \"descripcion\": \"Práctica finalizada\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "P-19 Eliminar la práctica finalizada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código de estado es 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-Persona-Id",
+                "value": "{{carlaId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/practicas/{{practicaProfesorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "practicas",
+                "{{practicaProfesorId}}"
+              ]
+            },
+            "description": "Ahora sí se puede eliminar: 204 sin contenido."
+          }
+        },
+        {
+          "name": "P-20 Verificar que la práctica ya no existe",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código de estado es 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"La práctica eliminada no aparece en el listado\", function () { var ids = pm.response.json().map(function (p) { return String(p.id); }); pm.expect(ids).to.not.include(String(pm.collectionVariables.get(\"practicaProfesorId\"))); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Persona-Id",
+                "value": "{{carlaId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/practicas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "practicas"
+              ]
+            },
+            "description": "Confirma la eliminación."
+          }
+        },
+        {
+          "name": "P-21 Eliminar práctica inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código de estado es 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"La respuesta de error incluye mensaje\", function () { pm.expect(pm.response.json()).to.have.property(\"mensaje\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-Persona-Id",
+                "value": "{{carlaId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/practicas/9999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "practicas",
+                "9999"
+              ]
+            },
+            "description": "Práctica que no existe: 404."
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "anaId",
+      "value": "1"
+    },
+    {
+      "key": "benjaminId",
+      "value": "2"
+    },
+    {
+      "key": "carlaId",
+      "value": "3"
+    },
+    {
+      "key": "diegoId",
+      "value": "4"
+    },
+    {
+      "key": "empresaTecnoId",
+      "value": "1"
+    },
+    {
+      "key": "empresaElectroId",
+      "value": "2"
+    },
+    {
+      "key": "practicaProfesorId",
+      "value": ""
+    }
+  ]
+}

@@ -145,7 +145,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Código de estado es 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"La práctica quedó persistida\", function () { var j = pm.response.json(); pm.expect(String(j.id)).to.eql(pm.collectionVariables.get(\"practicaCreadaId\")); pm.expect(j.estado).to.eql(\"PENDIENTE\"); });"
+                  "pm.test(\"La práctica quedó persistida\", function () { var j = pm.response.json(); pm.expect(String(j.id)).to.eql(String(pm.collectionVariables.get(\"practicaCreadaId\"))); pm.expect(j.estado).to.eql(\"PENDIENTE\"); });"
                 ]
               }
             }
