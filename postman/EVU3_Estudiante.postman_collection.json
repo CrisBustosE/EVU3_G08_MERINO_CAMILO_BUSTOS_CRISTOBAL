@@ -1,0 +1,1064 @@
+{
+  "info": {
+    "name": "EVU3 Gestión de Prácticas - Perfil Estudiante",
+    "description": "Pruebas de los endpoints del perfil estudiante (POST /api/practicas, GET /api/practicas/mias, GET /api/practicas/{id}) y de los errores asociados.\n\nRequisitos: aplicación en http://localhost:8080 con una base NUEVA (el DataLoader define los ids 1-4 de personas, 1-2 de empresas y 1-3 de prácticas). Ejecutar en orden con Run collection. Para repetir la ejecución hay que recrear la base, porque las peticiones de creación dejan datos.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Casos exitosos",
+      "description": "",
+      "item": [
+        {
+          "name": "E-01 Listar mis prácticas (Ana)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código de estado es 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Devuelve una lista con al menos una práctica\", function () { var j = pm.response.json(); pm.expect(j).to.be.an(\"array\"); pm.expect(j.length).to.be.at.least(1); });",
+                  "pm.test(\"Todas las prácticas son de Ana Rojas\", function () { pm.response.json().forEach(function (p) { pm.expect(p.estudiante).to.eql(\"Ana Rojas\"); }); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Persona-Id",
+                "value": "{{anaId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/practicas/mias",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "practicas",
+                "mias"
+              ]
+            },
+            "description": "Perfil estudiante: lista solo las prácticas propias. Con los datos del DataLoader, Ana tiene la práctica 1."
+          }
+        },
+        {
+          "name": "E-02 Ver mi práctica por id (Ana, práctica 1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código de estado es 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Devuelve la práctica 1 en curso\", function () { var j = pm.response.json(); pm.expect(j.id).to.eql(1); pm.expect(j.estado).to.eql(\"EN_CURSO\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Persona-Id",
+                "value": "{{anaId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/practicas/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "practicas",
+                "1"
+              ]
+            },
+            "description": "Perfil estudiante: consulta de una práctica propia."
+          }
+        },
+        {
+          "name": "E-03 Registrar práctica como estudiante (Ana)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código de estado es 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"La práctica queda PENDIENTE y a nombre de Ana\", function () { var j = pm.response.json(); pm.expect(j.estado).to.eql(\"PENDIENTE\"); pm.expect(j.estudiante).to.eql(\"Ana Rojas\"); pm.expect(j.profesor).to.eql(null); });",
+                  "pm.test(\"Se guardan las fechas de auditoría\", function () { var j = pm.response.json(); pm.expect(j.creadoEn).to.not.eql(null); pm.expect(j.modificadoEn).to.not.eql(null); });",
+                  "pm.collectionVariables.set(\"practicaCreadaId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Persona-Id",
+                "value": "{{anaId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/practicas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "practicas"
+              ]
+            },
+            "description": "Perfil estudiante: crea una práctica PENDIENTE sin solaparse con la práctica 1. Guarda el id creado en la variable practicaCreadaId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"empresaId\": {{empresaElectroId}},\n  \"fechaInicio\": \"2027-03-01\",\n  \"fechaTermino\": \"2027-06-30\",\n  \"horas\": 360,\n  \"descripcion\": \"Práctica de prueba registrada desde Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "E-04 Ver la práctica recién creada (Ana)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código de estado es 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"La práctica quedó persistida\", function () { var j = pm.response.json(); pm.expect(String(j.id)).to.eql(pm.collectionVariables.get(\"practicaCreadaId\")); pm.expect(j.estado).to.eql(\"PENDIENTE\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Persona-Id",
+                "value": "{{anaId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/practicas/{{practicaCreadaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "practicas",
+                "{{practicaCreadaId}}"
+              ]
+            },
+            "description": "Comprueba que la práctica creada en la petición anterior existe en la base de datos."
+          }
+        },
+        {
+          "name": "E-05 Registrar práctica como profesor a nombre de un estudiante (Carla para Benjamín)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código de estado es 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"La práctica queda a nombre de Benjamín Soto\", function () { var j = pm.response.json(); pm.expect(j.estudiante).to.eql(\"Benjamín Soto\"); pm.expect(j.estado).to.eql(\"PENDIENTE\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Persona-Id",
+                "value": "{{carlaId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/practicas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "practicas"
+              ]
+            },
+            "description": "Perfil profesor: puede registrar prácticas en nombre de un estudiante enviando estudianteId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estudianteId\": {{benjaminId}},\n  \"empresaId\": {{empresaTecnoId}},\n  \"fechaInicio\": \"2027-04-15\",\n  \"fechaTermino\": \"2027-07-15\",\n  \"horas\": 300,\n  \"descripcion\": \"Registrada por la profesora\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Errores de acceso (header y perfil)",
+      "description": "",
+      "item": [
+        {
+          "name": "E-06 Listar mis prácticas sin header",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código de estado es 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"La respuesta de error incluye mensaje\", function () { pm.expect(pm.response.json()).to.have.property(\"mensaje\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/practicas/mias",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "practicas",
+                "mias"
+              ]
+            },
+            "description": "Falta el header X-Persona-Id: DatosInvalidosException (400)."
+          }
+        },
+        {
+          "name": "E-07 Listar mis prácticas con persona inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código de estado es 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"La respuesta de error incluye mensaje\", function () { pm.expect(pm.response.json()).to.have.property(\"mensaje\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Persona-Id",
+                "value": "99",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/practicas/mias",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "practicas",
+                "mias"
+              ]
+            },
+            "description": "La persona 99 no existe: RecursoNoEncontradoException (404)."
+          }
+        },
+        {
+          "name": "E-08 Listar mis prácticas con perfil profesor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código de estado es 403\", function () { pm.response.to.have.status(403); });",
+                  "pm.test(\"La respuesta de error incluye mensaje\", function () { pm.expect(pm.response.json()).to.have.property(\"mensaje\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Persona-Id",
+                "value": "{{carlaId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/practicas/mias",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "practicas",
+                "mias"
+              ]
+            },
+            "description": "Endpoint exclusivo del estudiante: AccesoDenegadoException (403)."
+          }
+        },
+        {
+          "name": "E-09 Ver práctica por id con perfil profesor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código de estado es 403\", function () { pm.response.to.have.status(403); });",
+                  "pm.test(\"La respuesta de error incluye mensaje\", function () { pm.expect(pm.response.json()).to.have.property(\"mensaje\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Persona-Id",
+                "value": "{{carlaId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/practicas/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "practicas",
+                "1"
+              ]
+            },
+            "description": "Endpoint exclusivo del estudiante: AccesoDenegadoException (403)."
+          }
+        },
+        {
+          "name": "E-10 Ver práctica de otro estudiante (Benjamín pide la de Ana)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código de estado es 403\", function () { pm.response.to.have.status(403); });",
+                  "pm.test(\"La respuesta de error incluye mensaje\", function () { pm.expect(pm.response.json()).to.have.property(\"mensaje\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Persona-Id",
+                "value": "{{benjaminId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/practicas/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "practicas",
+                "1"
+              ]
+            },
+            "description": "La práctica 1 es de Ana: AccesoDenegadoException (403)."
+          }
+        },
+        {
+          "name": "E-11 Ver práctica inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código de estado es 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"La respuesta de error incluye mensaje\", function () { pm.expect(pm.response.json()).to.have.property(\"mensaje\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Persona-Id",
+                "value": "{{anaId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/practicas/9999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "practicas",
+                "9999"
+              ]
+            },
+            "description": "No existe la práctica 9999: RecursoNoEncontradoException (404)."
+          }
+        },
+        {
+          "name": "E-12 Ver práctica con id no numérico",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código de estado es 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"La respuesta de error incluye mensaje\", function () { pm.expect(pm.response.json()).to.have.property(\"mensaje\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Persona-Id",
+                "value": "{{anaId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/practicas/abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "practicas",
+                "abc"
+              ]
+            },
+            "description": "El id no se puede convertir a número: MethodArgumentTypeMismatchException (400)."
+          }
+        },
+        {
+          "name": "E-13 Registrar práctica sin header",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código de estado es 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"La respuesta de error incluye mensaje\", function () { pm.expect(pm.response.json()).to.have.property(\"mensaje\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/practicas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "practicas"
+              ]
+            },
+            "description": "Falta el header X-Persona-Id (400).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"empresaId\": {{empresaTecnoId}},\n  \"fechaInicio\": \"2027-08-01\",\n  \"fechaTermino\": \"2027-09-01\",\n  \"horas\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "E-14 Registrar práctica con persona inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código de estado es 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"La respuesta de error incluye mensaje\", function () { pm.expect(pm.response.json()).to.have.property(\"mensaje\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Persona-Id",
+                "value": "99",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/practicas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "practicas"
+              ]
+            },
+            "description": "La persona 99 no existe (404).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"empresaId\": {{empresaTecnoId}},\n  \"fechaInicio\": \"2027-08-01\",\n  \"fechaTermino\": \"2027-09-01\",\n  \"horas\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "E-15 Estudiante intenta registrar a nombre de otro",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código de estado es 403\", function () { pm.response.to.have.status(403); });",
+                  "pm.test(\"La respuesta de error incluye mensaje\", function () { pm.expect(pm.response.json()).to.have.property(\"mensaje\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Persona-Id",
+                "value": "{{anaId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/practicas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "practicas"
+              ]
+            },
+            "description": "Un estudiante solo puede registrar sus propias prácticas: AccesoDenegadoException (403).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estudianteId\": {{benjaminId}},\n  \"empresaId\": {{empresaTecnoId}},\n  \"fechaInicio\": \"2027-08-01\",\n  \"fechaTermino\": \"2027-09-01\",\n  \"horas\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Errores de datos y reglas de negocio",
+      "description": "",
+      "item": [
+        {
+          "name": "E-16 Registrar práctica con fechas que se cruzan (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código de estado es 409\", function () { pm.response.to.have.status(409); });",
+                  "pm.test(\"La respuesta de error incluye mensaje\", function () { pm.expect(pm.response.json()).to.have.property(\"mensaje\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Persona-Id",
+                "value": "{{anaId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/practicas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "practicas"
+              ]
+            },
+            "description": "Se cruza con la práctica 1 de Ana (2 nov 2026 - 29 ene 2027): ConflictoException (409).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"empresaId\": {{empresaTecnoId}},\n  \"fechaInicio\": \"2026-12-01\",\n  \"fechaTermino\": \"2027-02-15\",\n  \"horas\": 200\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "E-17 Registrar práctica con fecha de inicio posterior al término",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código de estado es 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"La respuesta de error incluye mensaje\", function () { pm.expect(pm.response.json()).to.have.property(\"mensaje\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Persona-Id",
+                "value": "{{anaId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/practicas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "practicas"
+              ]
+            },
+            "description": "Regla de negocio: DatosInvalidosException (400).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"empresaId\": {{empresaTecnoId}},\n  \"fechaInicio\": \"2027-09-01\",\n  \"fechaTermino\": \"2027-08-01\",\n  \"horas\": 200\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "E-18 Registrar práctica con empresa inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código de estado es 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"La respuesta de error incluye mensaje\", function () { pm.expect(pm.response.json()).to.have.property(\"mensaje\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Persona-Id",
+                "value": "{{anaId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/practicas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "practicas"
+              ]
+            },
+            "description": "La empresa 9999 no existe: RecursoNoEncontradoException (404).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"empresaId\": 9999,\n  \"fechaInicio\": \"2027-09-01\",\n  \"fechaTermino\": \"2027-10-01\",\n  \"horas\": 200\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "E-19 Registrar práctica con campos inválidos (validación)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código de estado es 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"La respuesta de error incluye mensaje\", function () { pm.expect(pm.response.json()).to.have.property(\"mensaje\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Persona-Id",
+                "value": "{{anaId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/practicas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "practicas"
+              ]
+            },
+            "description": "Falla @Valid (empresaId obligatorio y horas mínimo 1): MethodArgumentNotValidException (400).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"empresaId\": null,\n  \"fechaInicio\": \"2027-09-01\",\n  \"fechaTermino\": \"2027-10-01\",\n  \"horas\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "E-20 Registrar práctica sin cuerpo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código de estado es 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"La respuesta de error incluye mensaje\", function () { pm.expect(pm.response.json()).to.have.property(\"mensaje\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Persona-Id",
+                "value": "{{anaId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/practicas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "practicas"
+              ]
+            },
+            "description": "No hay body JSON: HttpMessageNotReadableException (400)."
+          }
+        },
+        {
+          "name": "E-21 Profesor registra sin indicar estudianteId",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código de estado es 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"La respuesta de error incluye mensaje\", function () { pm.expect(pm.response.json()).to.have.property(\"mensaje\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Persona-Id",
+                "value": "{{carlaId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/practicas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "practicas"
+              ]
+            },
+            "description": "El profesor debe indicar el estudiante: DatosInvalidosException (400).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"empresaId\": {{empresaTecnoId}},\n  \"fechaInicio\": \"2027-09-01\",\n  \"fechaTermino\": \"2027-10-01\",\n  \"horas\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "E-22 Profesor registra con estudianteId de otro profesor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código de estado es 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"La respuesta de error incluye mensaje\", function () { pm.expect(pm.response.json()).to.have.property(\"mensaje\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Persona-Id",
+                "value": "{{carlaId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/practicas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "practicas"
+              ]
+            },
+            "description": "La persona indicada no es un estudiante: DatosInvalidosException (400).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estudianteId\": {{diegoId}},\n  \"empresaId\": {{empresaTecnoId}},\n  \"fechaInicio\": \"2027-09-01\",\n  \"fechaTermino\": \"2027-10-01\",\n  \"horas\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "E-23 Profesor registra con estudiante inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código de estado es 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"La respuesta de error incluye mensaje\", function () { pm.expect(pm.response.json()).to.have.property(\"mensaje\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Persona-Id",
+                "value": "{{carlaId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/practicas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "practicas"
+              ]
+            },
+            "description": "El estudiante 9999 no existe: RecursoNoEncontradoException (404).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estudianteId\": 9999,\n  \"empresaId\": {{empresaTecnoId}},\n  \"fechaInicio\": \"2027-09-01\",\n  \"fechaTermino\": \"2027-10-01\",\n  \"horas\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "anaId",
+      "value": "1"
+    },
+    {
+      "key": "benjaminId",
+      "value": "2"
+    },
+    {
+      "key": "carlaId",
+      "value": "3"
+    },
+    {
+      "key": "diegoId",
+      "value": "4"
+    },
+    {
+      "key": "empresaTecnoId",
+      "value": "1"
+    },
+    {
+      "key": "empresaElectroId",
+      "value": "2"
+    },
+    {
+      "key": "practicaCreadaId",
+      "value": ""
+    }
+  ]
+}
