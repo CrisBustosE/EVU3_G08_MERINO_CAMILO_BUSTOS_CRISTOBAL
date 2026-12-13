@@ -534,6 +534,57 @@
           }
         },
         {
+          "name": "P-22 Actualizar con inicio y término el mismo día",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código de estado es 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Indica que el término debe ser posterior al inicio\", function () { pm.expect(pm.response.json().mensaje).to.include(\"La fecha de término debe ser posterior a la fecha de inicio\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-Persona-Id",
+                "value": "{{carlaId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/practicas/{{practicaProfesorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "practicas",
+                "{{practicaProfesorId}}"
+              ]
+            },
+            "description": "Misma regla que el registro: el término debe ser posterior al inicio; el mismo día responde 400 y no se guardan cambios.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fechaInicio\": \"2027-08-02\",\n  \"fechaTermino\": \"2027-08-02\",\n  \"horas\": 320,\n  \"estado\": \"EN_CURSO\",\n  \"descripcion\": \"Inicio y término el mismo día\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "P-13 Actualizar con campos inválidos (validación)",
           "event": [
             {

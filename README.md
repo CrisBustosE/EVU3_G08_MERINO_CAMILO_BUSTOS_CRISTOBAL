@@ -35,8 +35,8 @@ Grupo 08: Camilo Meriño · Cristóbal Bustos
 
 Importar en Postman las colecciones de la carpeta `postman/` y ejecutarlas con **Run collection**, con la aplicación levantada y los datos del `DataLoader`:
 
-- `EVU3_Estudiante.postman_collection.json`: perfil estudiante (23 peticiones, 48 pruebas).
-- `EVU3_Profesor.postman_collection.json`: perfil profesor (21 peticiones, 46 pruebas).   
+- `EVU3_Estudiante.postman_collection.json`: perfil estudiante (24 peticiones, 50 pruebas).
+- `EVU3_Profesor.postman_collection.json`: perfil profesor (22 peticiones, 48 pruebas).   
 
 ## Datos de prueba
 

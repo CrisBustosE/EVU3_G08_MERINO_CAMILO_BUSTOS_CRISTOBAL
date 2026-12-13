@@ -734,6 +734,56 @@
           }
         },
         {
+          "name": "E-24 Registrar práctica con inicio y término el mismo día",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código de estado es 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Indica que el término debe ser posterior al inicio\", function () { pm.expect(pm.response.json().mensaje).to.include(\"La fecha de término debe ser posterior a la fecha de inicio\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Persona-Id",
+                "value": "{{anaId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/practicas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "practicas"
+              ]
+            },
+            "description": "Regla de negocio: la fecha de término debe ser posterior a la de inicio; el mismo día no se acepta. DatosInvalidosException (400).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"empresaId\": {{empresaTecnoId}},\n  \"fechaInicio\": \"2027-11-02\",\n  \"fechaTermino\": \"2027-11-02\",\n  \"horas\": 8\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "E-18 Registrar práctica con empresa inexistente",
           "event": [
             {
