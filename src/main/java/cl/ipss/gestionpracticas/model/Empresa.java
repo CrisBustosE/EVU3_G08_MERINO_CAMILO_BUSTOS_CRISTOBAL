@@ -41,4 +41,16 @@ public class Empresa extends Auditable {
     @Size(max = 100)
     @Column(length = 100)
     private String rubro;
+
+    // Dirección de la empresa (calle, número y comuna)
+    @NotBlank(message = "La dirección de la empresa es obligatoria")
+    @Size(max = 150)
+    @Column(nullable = false, length = 150)
+    private String direccion;
+
+    // Teléfono de contacto de la empresa
+    @NotBlank(message = "El teléfono de la empresa es obligatorio")
+    @Size(max = 20)
+    @Column(nullable = false, length = 20)
+    private String telefono;
 }

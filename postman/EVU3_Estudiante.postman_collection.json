@@ -93,7 +93,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Código de estado es 201\", function () { pm.response.to.have.status(201); });",
-                  "pm.test(\"La práctica queda PENDIENTE y a nombre de Ana\", function () { var j = pm.response.json(); pm.expect(j.estado).to.eql(\"PENDIENTE\"); pm.expect(j.estudiante).to.eql(\"Ana Rojas\"); pm.expect(j.profesor).to.eql(null); });",
+                  "pm.test(\"La práctica queda PENDIENTE, a nombre de Ana y con su jefe directo\", function () { var j = pm.response.json(); pm.expect(j.estado).to.eql(\"PENDIENTE\"); pm.expect(j.estudiante).to.eql(\"Ana Rojas\"); pm.expect(j.profesor).to.eql(null); pm.expect(j.jefeDirectoNombre).to.eql(\"Rodrigo Pizarro\"); pm.expect(j.jefeDirectoContacto).to.eql(\"rodrigo.pizarro@electrocoquimbo.cl\"); });",
                   "pm.test(\"Se guardan las fechas de auditoría\", function () { var j = pm.response.json(); pm.expect(j.creadoEn).to.not.eql(null); pm.expect(j.modificadoEn).to.not.eql(null); });",
                   "pm.collectionVariables.set(\"practicaCreadaId\", pm.response.json().id);"
                 ]
@@ -127,7 +127,7 @@
             "description": "Perfil estudiante: crea una práctica PENDIENTE sin solaparse con la práctica 1. Guarda el id creado en la variable practicaCreadaId.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"empresaId\": {{empresaElectroId}},\n  \"fechaInicio\": \"2027-03-01\",\n  \"fechaTermino\": \"2027-06-30\",\n  \"horas\": 360,\n  \"descripcion\": \"Práctica de prueba registrada desde Postman\"\n}",
+              "raw": "{\n  \"empresaId\": {{empresaElectroId}},\n  \"fechaInicio\": \"2027-03-01\",\n  \"fechaTermino\": \"2027-06-30\",\n  \"horas\": 360,\n  \"descripcion\": \"Práctica de prueba registrada desde Postman\",\n  \"jefeDirectoNombre\": \"Rodrigo Pizarro\",\n  \"jefeDirectoContacto\": \"rodrigo.pizarro@electrocoquimbo.cl\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
