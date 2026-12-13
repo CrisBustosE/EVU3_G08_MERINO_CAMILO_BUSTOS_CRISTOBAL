@@ -77,4 +77,15 @@ public class Practica extends Auditable {
     @Size(max = 500)
     @Column(length = 500)
     private String descripcion;
+
+    // Jefe directo: supervisor del estudiante dentro de la empresa. Se guarda en la práctica
+    // porque cambia según la práctica y no es un usuario del sistema.
+    @Size(max = 100)
+    @Column(name = "jefe_directo_nombre", length = 100)
+    private String jefeDirectoNombre;
+
+    // Contacto del jefe directo (email o teléfono)
+    @Size(max = 100)
+    @Column(name = "jefe_directo_contacto", length = 100)
+    private String jefeDirectoContacto;
 }

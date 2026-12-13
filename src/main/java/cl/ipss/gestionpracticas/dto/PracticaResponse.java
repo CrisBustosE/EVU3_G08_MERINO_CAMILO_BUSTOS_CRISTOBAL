@@ -24,6 +24,8 @@ public record PracticaResponse(
         Integer horas,
         EstadoPractica estado,
         String descripcion,
+        String jefeDirectoNombre,
+        String jefeDirectoContacto,
         LocalDateTime creadoEn,
         LocalDateTime modificadoEn) {
                 
@@ -46,6 +48,8 @@ public record PracticaResponse(
                 p.getHoras(),
                 p.getEstado(),
                 p.getDescripcion(),
+                p.getJefeDirectoNombre(),
+                p.getJefeDirectoContacto(),
                 p.getCreadoEn(),
                 p.getModificadoEn());
     }

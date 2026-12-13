@@ -64,18 +64,23 @@ public class DataLoader implements CommandLineRunner {
         personaRepository.saveAll(List.of(ana, benjamin, carla, diego));
 
         // Ids 1 y 2
-        Empresa tecno = empresa("76123456-0", "Tecno Norte SpA", "Tecnología");
-        Empresa electro = empresa("77654321-7", "Electro Coquimbo Ltda.", "Electricidad");
+        Empresa tecno = empresa("76123456-0", "Tecno Norte SpA", "Tecnología",
+                "Av. del Mar 1250, La Serena", "+56512345678");
+        Empresa electro = empresa("77654321-7", "Electro Coquimbo Ltda.", "Electricidad",
+                "Calle Aldunate 845, Coquimbo", "+56518765432");
         empresaRepository.saveAll(List.of(tecno, electro));
 
         // Prácticas de ejemplo para probar los endpoints del profesor (ids 1, 2 y 3)
         practicaRepository.saveAll(List.of(
                 practica(ana, tecno, carla, LocalDate.of(2026, 11, 2), LocalDate.of(2027, 1, 29), 360,
-                        EstadoPractica.EN_CURSO, "Soporte y desarrollo de aplicaciones internas"),
+                        EstadoPractica.EN_CURSO, "Soporte y desarrollo de aplicaciones internas",
+                        "Marcela Díaz", "marcela.diaz@tecnonorte.cl"),
                 practica(benjamin, electro, diego, LocalDate.of(2026, 3, 2), LocalDate.of(2026, 6, 26), 360,
-                        EstadoPractica.FINALIZADA, "Mantención de tableros eléctricos"),
+                        EstadoPractica.FINALIZADA, "Mantención de tableros eléctricos",
+                        "Jorge Vega", "+56987654321"),
                 practica(benjamin, tecno, null, LocalDate.of(2027, 1, 4), LocalDate.of(2027, 3, 31), 360,
-                        EstadoPractica.PENDIENTE, "Instalación de redes y cableado estructurado")));
+                        EstadoPractica.PENDIENTE, "Instalación de redes y cableado estructurado",
+                        "Marcela Díaz", "marcela.diaz@tecnonorte.cl")));
 
         log.info("DataLoader: se cargaron 2 estudiantes, 2 profesores, 2 empresas y 3 prácticas de prueba.");
     }
@@ -104,17 +109,20 @@ public class DataLoader implements CommandLineRunner {
         return p;
     }
 
-    private Empresa empresa(String rut, String nombre, String rubro) {
+    private Empresa empresa(String rut, String nombre, String rubro, String direccion, String telefono) {
         Empresa e = new Empresa();
         e.setRut(rut);
         e.setNombre(nombre);
         e.setRubro(rubro);
+        e.setDireccion(direccion);
+        e.setTelefono(telefono);
         return e;
     }
 
     private Practica practica(Estudiante estudiante, Empresa empresa, Profesor profesor,
                               LocalDate inicio, LocalDate termino, int horas,
-                              EstadoPractica estado, String descripcion) {
+                              EstadoPractica estado, String descripcion,
+                              String jefeNombre, String jefeContacto) {
         Practica p = new Practica();
         p.setEstudiante(estudiante);
         p.setEmpresa(empresa);
@@ -124,6 +132,8 @@ public class DataLoader implements CommandLineRunner {
         p.setHoras(horas);
         p.setEstado(estado);
         p.setDescripcion(descripcion);
+        p.setJefeDirectoNombre(jefeNombre);
+        p.setJefeDirectoContacto(jefeContacto);
         return p;
     }
 }

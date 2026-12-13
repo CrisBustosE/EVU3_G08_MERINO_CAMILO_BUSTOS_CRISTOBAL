@@ -18,7 +18,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Código de estado es 201\", function () { pm.response.to.have.status(201); });",
-                  "pm.test(\"La práctica queda PENDIENTE y a nombre de Benjamín\", function () { var j = pm.response.json(); pm.expect(j.estado).to.eql(\"PENDIENTE\"); pm.expect(j.estudiante).to.eql(\"Benjamín Soto\"); });",
+                  "pm.test(\"La práctica queda PENDIENTE, a nombre de Benjamín y con su jefe directo\", function () { var j = pm.response.json(); pm.expect(j.estado).to.eql(\"PENDIENTE\"); pm.expect(j.estudiante).to.eql(\"Benjamín Soto\"); pm.expect(j.jefeDirectoNombre).to.eql(\"Rodrigo Pizarro\"); pm.expect(j.jefeDirectoContacto).to.eql(\"+56912345678\"); });",
                   "pm.collectionVariables.set(\"practicaProfesorId\", pm.response.json().id);"
                 ]
               }
@@ -51,7 +51,7 @@
             "description": "Prepara una práctica propia para este flujo (así no se modifican las prácticas 1-3 del DataLoader). Usa el POST del perfil estudiante, que también permite al profesor registrar a nombre de un estudiante. Guarda el id en practicaProfesorId.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"estudianteId\": {{benjaminId}},\n  \"empresaId\": {{empresaElectroId}},\n  \"fechaInicio\": \"2027-08-02\",\n  \"fechaTermino\": \"2027-10-29\",\n  \"horas\": 320,\n  \"descripcion\": \"Práctica registrada por la profesora para las pruebas del perfil profesor\"\n}",
+              "raw": "{\n  \"estudianteId\": {{benjaminId}},\n  \"empresaId\": {{empresaElectroId}},\n  \"fechaInicio\": \"2027-08-02\",\n  \"fechaTermino\": \"2027-10-29\",\n  \"horas\": 320,\n  \"descripcion\": \"Práctica registrada por la profesora para las pruebas del perfil profesor\",\n  \"jefeDirectoNombre\": \"Rodrigo Pizarro\",\n  \"jefeDirectoContacto\": \"+56912345678\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

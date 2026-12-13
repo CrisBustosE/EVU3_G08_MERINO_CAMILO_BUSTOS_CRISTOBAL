@@ -68,6 +68,8 @@ public class PracticaService {
         practica.setFechaTermino(request.fechaTermino());
         practica.setHoras(request.horas());
         practica.setDescripcion(request.descripcion());
+        practica.setJefeDirectoNombre(request.jefeDirectoNombre());
+        practica.setJefeDirectoContacto(request.jefeDirectoContacto());
 
         // El estado queda en PENDIENTE por el valor por defecto de la entidad
 
@@ -99,11 +101,11 @@ public class PracticaService {
         throw new DatosInvalidosException("La persona con id: " + request.estudianteId() + " no es un estudiante.");
     }
 
-    /** La fecha de inicio no puede ser posterior a la de término. */
+    /** La fecha de término debe ser posterior a la de inicio (misma regla que la actualización del profesor). */
     private void validarFechas(LocalDate inicio, LocalDate termino) {
-        if (inicio.isAfter(termino))
+        if (!termino.isAfter(inicio))
             throw new DatosInvalidosException(
-                    "La fecha de inicio de práctica no puede ser posterior a la fecha de término.");
+                    "La fecha de término debe ser posterior a la fecha de inicio.");
     }
 
     /** Rechaza la práctica si sus fechas se cruzan con otra PENDIENTE o EN_CURSO del mismo estudiante. */
