@@ -31,9 +31,29 @@ Grupo 08: Camilo Meriño · Cristóbal Bustos
 
 5. Para detenerla: `Ctrl + C`.
 
+## Endpoints
+
+Todas las peticiones llevan el header `X-Persona-Id` con el id de la persona (ver "Datos de prueba").
+
+| Método | Ruta | Perfil | Descripción |
+|---|---|---|---|
+| POST | `/api/practicas` | Estudiante o profesor | Registra una práctica (el profesor envía `estudianteId`) |
+| GET | `/api/practicas/mias` | Estudiante | Lista las prácticas propias |
+| GET | `/api/practicas/{id}` | Estudiante | Consulta una práctica propia |
+| GET | `/api/practicas[?estado=]` | Profesor | Lista todas, con filtro opcional por estado |
+| PUT | `/api/practicas/{id}` | Profesor | Actualiza una práctica |
+| DELETE | `/api/practicas/{id}` | Profesor | Elimina una práctica (no en estado EN_CURSO) |
+
+Ejemplo de petición a un endpoint
+```bash
+curl -X POST http://localhost:8080/api/practicas \
+  -H "Content-Type: application/json" -H "X-Persona-Id: 1" \
+  -d '{"empresaId":2,"fechaInicio":"2027-08-05","fechaTermino":"2027-10-30","horas":320,"descripcion":"Práctica de desarrollo"}'
+```
+
 ## Pruebas con Postman
 
-Importar en Postman las colecciones de la carpeta `postman/` y ejecutarlas con **Run collection**, con la aplicación levantada y los datos del `DataLoader`:
+Importar en Postman las colecciones de la carpeta `postman/` y ejecutarlas con **Run collection**, con la aplicación levantada y la base recién cargada por `DataLoader`. Las colecciones modifican datos (crean, finalizan y eliminan prácticas), por lo que no son repetibles: para volver a correrlas, borrar la base `gestion_practicas` (`DROP DATABASE gestion_practicas;`) y reiniciar la aplicación. Se recomienda reiniciar la base antes de cada colección.
 
 - `EVU3_Estudiante.postman_collection.json`: perfil estudiante (24 peticiones, 50 pruebas).
 - `EVU3_Profesor.postman_collection.json`: perfil profesor (22 peticiones, 48 pruebas).   
